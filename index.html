@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Section 179, bonus depreciation &amp; MACRS calculator — one year of equipment</title>
+<meta name="description" content="Work out Section 179, bonus depreciation and the MACRS schedule for a year of equipment — the dollar limit, the phase-out, the income ceiling, the 40% mid-quarter test and the state column. Free, nothing leaves your browser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23132a22'/%3E%3Cpath d='M16 44V22h10v22M28 44V16h10v28M40 44V28h10v16' fill='none' stroke='%23a8d5b5' stroke-width='4'/%3E%3C/svg%3E">
+<style>
+  :root{--ink:#10201a;--muted:#55625c;--line:#d9e2dc;--paper:#f7faf8;--card:#ffffff;
+        --accent:#1f6b4a;--accent-soft:#e2f0e8;--bad:#992b2b;--good:#1f6b45;
+        --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);
+       font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+  header{max-width:1120px;margin:0 auto;padding:34px 20px 8px}
+  h1{font-size:clamp(25px,3.6vw,36px);line-height:1.16;margin:0 0 10px;letter-spacing:-.01em}
+  .lede{max-width:66ch;color:var(--muted);margin:0}
+  main{max-width:1120px;margin:0 auto;padding:14px 20px 48px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:0 0 18px}
+  .card h2{font-size:13px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:0 0 12px;font-weight:600}
+  .top{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+  @media(max-width:820px){.top{grid-template-columns:1fr 1fr}}
+  label{display:block;font-size:12.5px;color:var(--muted);margin:0 0 4px}
+  input,select{width:100%;padding:8px 9px;border:1px solid var(--line);border-radius:8px;background:#fff;
+               font:inherit;font-size:14.5px;color:var(--ink)}
+  input:focus,select:focus{outline:2px solid #b8d8c6;outline-offset:1px}
+  .preset{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+  .preset button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 11px;
+                 font:inherit;font-size:13px;cursor:pointer;color:var(--ink)}
+  .preset button[aria-pressed="true"]{background:var(--accent-soft);border-color:#a9cdb8;color:#0d3d29}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+  th{font-weight:500;color:var(--muted);font-size:12.5px;white-space:nowrap}
+  td.num,th.num{text-align:right;font-family:var(--mono);white-space:nowrap}
+  tfoot td{font-weight:600;border-bottom:none}
+  .reg input[type=text]{min-width:130px}
+  .reg input[type=number]{min-width:86px;text-align:right}
+  .reg select{min-width:64px}
+  .reg .del{border:1px solid var(--line);background:#fff;border-radius:7px;width:26px;height:26px;
+            line-height:1;cursor:pointer;color:#8a2b2b}
+  .add{margin-top:10px;border:1px dashed #b9cdc2;background:#fbfdfc;border-radius:8px;padding:6px 12px;
+       font:inherit;font-size:13.5px;cursor:pointer;color:#215d44}
+  .kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 12px}
+  @media(max-width:820px){.kpi{grid-template-columns:1fr 1fr}}
+  .kpi div{background:#fbfdfc;border:1px solid var(--line);border-radius:11px;padding:11px 12px}
+  .kpi b{display:block;font:600 22px/1.15 var(--mono);letter-spacing:-.02em}
+  .kpi span{display:block;font-size:12px;color:var(--muted);margin-top:3px}
+  .neg b{color:var(--bad)}
+  .warn{margin:12px 0 0;padding:11px 13px;border-left:3px solid #b98a2b;background:#fdf7ea;
+        border-radius:0 9px 9px 0;font-size:13.5px}
+  .warn p{margin:0 0 6px}.warn p:last-child{margin:0}
+  .fine{font-size:12.5px;color:var(--muted);margin:12px 0 0}
+  details{margin-top:12px}
+  summary{cursor:pointer;font-size:13.5px;color:var(--accent)}
+  footer{max-width:1120px;margin:0 auto;padding:0 20px 50px;color:var(--muted);font-size:13.5px}
+  footer a{color:var(--accent)}
+</style>
+</head>
+<body>
+<header>
+  <h1>One year of equipment, three deductions and one after-tax price.</h1>
+  <p class="lede">Section 179 comes first and is capped twice — by the dollar limit and by business income.
+     What it does not take goes through bonus depreciation, and only what is left reaches the MACRS table.
+     The state column is separate, because in most states it is not the same answer.</p>
+</header>
+
+<main>
+<section class="card">
+  <h2>Preset</h2>
+  <div class="preset" id="presets" role="group" aria-label="Presets"></div>
+  <div class="top">
+    <div><label for="year">Tax year</label><select id="year"></select></div>
+    <div><label for="fedRate">Federal rate (%)</label><input id="fedRate" type="number" step="0.5" min="0" max="60" value="24"></div>
+    <div><label for="state">State</label><select id="state"></select></div>
+    <div><label for="stateRate">State rate (%)</label><input id="stateRate" type="number" step="0.01" min="0" max="25" value="9.3"></div>
+    <div><label for="income">Business income §179 can offset ($)</label><input id="income" type="number" step="1000" min="0" value="220000"></div>
+    <div><label for="other179">§179 already taken elsewhere ($)</label><input id="other179" type="number" step="100" min="0" value="0"></div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>This year's purchases</h2>
+  <table class="reg">
+    <thead>
+      <tr><th>Asset</th><th>Cost</th><th>Business use %</th><th>Placed in service</th>
+          <th>Class</th><th>Kind</th><th>§179 election</th><th></th></tr>
+    </thead>
+    <tbody id="assets"></tbody>
+  </table>
+  <button class="add" id="add" type="button">+ Add a purchase</button>
+</section>
+
+<section class="card" aria-live="polite">
+  <h2>The year</h2>
+  <div class="kpi">
+    <div><b id="kYear1">—</b><span>year-1 deduction</span></div>
+    <div><b id="kTax">—</b><span>tax saved, federal + state</span></div>
+    <div><b id="kAfter">—</b><span>after-tax cost</span></div>
+    <div><b id="kConv">—</b><span>convention</span></div>
+  </div>
+  <table>
+    <thead>
+      <tr><th>Asset</th><th class="num">Basis</th><th class="num">§179</th><th class="num">Bonus</th>
+          <th class="num">MACRS yr 1</th><th class="num">Year 1</th><th class="num">State deduction</th></tr>
+    </thead>
+    <tbody id="rows"></tbody>
+    <tfoot><tr><td>Total</td><td class="num" id="tBasis">—</td><td class="num" id="t179">—</td>
+      <td class="num" id="tBonus">—</td><td class="num" id="tMacrs">—</td><td class="num" id="tYear1">—</td>
+      <td class="num" id="tState">—</td></tr></tfoot>
+  </table>
+  <div class="warn" id="warnings" hidden></div>
+  <details>
+    <summary>The federal deduction year by year</summary>
+    <table><thead><tr><th>Year</th><th class="num">Federal deduction</th></tr></thead>
+      <tbody id="years"></tbody></table>
+  </details>
+  <p class="fine">Every limit and rate is CapExDocket's own engine at
+    <a href="https://capexdocket.pages.dev/section-179-calculator">capexdocket.pages.dev</a>, checked 12 December 2026:
+    §179 $2,560,000 with a phase-out above $4,090,000 and a $32,000 heavy-SUV sublimit for 2026.
+    Not tax advice.</p>
+</section>
+</main>
+
+<footer>
+  <p><strong>Section 179, bonus depreciation &amp; MACRS calculator</strong> · free and MIT-licensed.
+     Take it apart, change a rate, ship it inside your own tooling.</p>
+  <p>Online: <a href="https://capexdocket.pages.dev/section-179-calculator">Section 179 calculator 2026</a> ·
+     <a href="https://capexdocket.pages.dev/macrs-depreciation-calculator">MACRS depreciation calculator</a> ·
+     the paid app keeps an asset register and a clean PDF: <a href="https://gjsdly.gumroad.com/l/capexdocket-pro">CapExDocket Pro, $19 once</a>.</p>
+</footer>
+
+<script>
+/* ---------------------------------------------------------------- tables */
+var LIMITS = {2025:{s179:2500000,phase_out:4000000,suv:31300},
+              2026:{s179:2560000,phase_out:4090000,suv:32000},
+              2027:{s179:2640000,phase_out:4230000,suv:33100}};
+var BONUS_CUTOFF = "2025-01-20";
+var OLD_PHASE_DOWN = {2025:0.40, 2026:0.20, 2027:0.0};
+var CAR_CAPS = {2025:{with_bonus:20200,no_bonus:12200}, 2026:{with_bonus:20300,no_bonus:12300}};
+
+var TABLES = {
+  half:{
+    "3":[33.33,44.45,14.81,7.41],
+    "5":[20.00,32.00,19.20,11.52,11.52,5.76],
+    "7":[14.29,24.49,17.49,12.49,8.93,8.92,8.93,4.46],
+    "10":[10.00,18.00,14.40,11.52,9.22,7.37,6.55,6.55,6.56,6.55,3.28],
+    "15":[5.00,9.50,8.55,7.70,6.93,6.23,5.90,5.90,5.91,5.90,5.91,5.90,5.91,5.90,5.91,2.95],
+    "20":[3.750,7.219,6.677,6.177,5.713,5.285,4.888,4.522,4.462,4.461,4.462,4.461,4.462,4.461,4.462,4.461,4.462,4.461,4.462,4.461,2.231]
+  },
+  q1:{
+    "3":[58.33,27.78,12.35,1.54],
+    "5":[35.00,26.00,15.60,11.01,11.01,1.38],
+    "7":[25.00,21.43,15.31,10.93,8.75,8.74,8.75,1.09],
+    "10":[17.50,16.50,13.20,10.56,8.45,6.76,6.55,6.55,6.56,6.55,0.82],
+    "15":[8.75,9.13,8.21,7.39,6.65,5.99,5.90,5.91,5.90,5.91,5.90,5.91,5.90,5.91,5.90,0.74],
+    "20":[6.563,7.000,6.482,5.996,5.546,5.130,4.746,4.459,4.459,4.459,4.459,4.460,4.459,4.460,4.459,4.460,4.459,4.460,4.459,4.460,0.565]
+  },
+  q2:{
+    "3":[41.67,38.89,14.14,5.30],
+    "5":[25.00,30.00,18.00,11.37,11.37,4.26],
+    "7":[17.85,23.47,16.76,11.97,8.87,8.87,8.87,3.34],
+    "10":[12.50,17.50,14.00,11.20,8.96,7.17,6.55,6.55,6.56,6.55,2.46],
+    "15":[6.25,9.38,8.44,7.59,6.83,6.15,5.91,5.90,5.91,5.90,5.91,5.90,5.91,5.90,5.91,2.21],
+    "20":[4.688,7.148,6.612,6.116,5.658,5.233,4.841,4.478,4.463,4.463,4.463,4.463,4.463,4.462,4.463,4.462,4.463,4.462,4.463,4.463,1.673]
+  },
+  q3:{
+    "3":[25.00,50.00,16.67,8.33],
+    "5":[15.00,34.00,20.40,12.24,11.30,7.06],
+    "7":[10.71,25.51,18.22,13.02,9.30,8.85,8.86,5.53],
+    "10":[7.50,18.50,14.80,11.84,9.47,7.58,6.55,6.55,6.56,6.55,4.10],
+    "15":[3.75,9.63,8.66,7.80,7.02,6.31,5.90,5.90,5.91,5.90,5.91,5.90,5.91,5.90,5.91,3.69],
+    "20":[2.813,7.289,6.742,6.237,5.769,5.336,4.936,4.566,4.460,4.460,4.460,4.460,4.461,4.460,4.461,4.460,4.461,4.460,4.461,4.460,2.788]
+  },
+  q4:{
+    "3":[8.33,61.11,20.37,10.19],
+    "5":[5.00,38.00,22.80,13.68,10.94,9.58],
+    "7":[3.57,27.55,19.68,14.06,10.04,8.73,8.73,7.64],
+    "10":[2.50,19.50,15.60,12.48,9.98,7.99,6.55,6.55,6.56,6.55,5.74],
+    "15":[1.25,9.88,8.89,8.00,7.20,6.48,5.90,5.90,5.90,5.91,5.90,5.91,5.90,5.91,5.90,5.17],
+    "20":[0.938,7.430,6.872,6.357,5.880,5.439,5.031,4.654,4.458,4.458,4.458,4.458,4.458,4.458,4.458,4.458,4.458,4.459,4.458,4.459,3.901]
+  }
+};
+
+var CLASSES = {"3":"3-year","5":"5-year","7":"7-year","10":"10-year","15":"15-year","20":"20-year",
+               "39":"39-year straight line"};
+var KINDS = {equipment:{s179:true}, software:{s179:true}, suv:{s179:true,suv:true},
+             car:{s179:true,car:true}, qip:{s179:true}, land:{s179:false,real:true}};
+
+var STATES = {
+  CA:{name:"California",bonus:"none",s179:{cap:25000,phase_out:200000}},
+  CT:{name:"Connecticut",bonus:"addback",pct:1,s179_addback:0.8},
+  DE:{name:"Delaware",bonus:"preOBBBA"},
+  FL:{name:"Florida",bonus:"addback",pct:1,no_pit:true},
+  GA:{name:"Georgia",bonus:"none"},
+  HI:{name:"Hawaii",bonus:"none"},
+  MD:{name:"Maryland",bonus:"addback",pct:1},
+  MA:{name:"Massachusetts",bonus:"none"},
+  NC:{name:"North Carolina",bonus:"addback",pct:0.85,s179:{cap:25000,phase_out:200000},s179_addback:0.85},
+  NJ:{name:"New Jersey",bonus:"none",s179:{cap:25000,phase_out:0}},
+  NY:{name:"New York",bonus:"none"},
+  OH:{name:"Ohio",bonus:"addback",pct:0.8333,s179_addback:0.8333},
+  PA:{name:"Pennsylvania",bonus:"none"},
+  SC:{name:"South Carolina",bonus:"none"},
+  VA:{name:"Virginia",bonus:"addback",pct:1,no_pit:false},
+  AL:{name:"Alabama"}, AK:{name:"Alaska",no_pit:true}, AZ:{name:"Arizona"}, CO:{name:"Colorado"},
+  DC:{name:"District of Columbia"}, ID:{name:"Idaho"}, IL:{name:"Illinois"}, IN:{name:"Indiana"},
+  IA:{name:"Iowa"}, KS:{name:"Kansas"}, KY:{name:"Kentucky"}, LA:{name:"Louisiana"}, ME:{name:"Maine"},
+  MI:{name:"Michigan"}, MN:{name:"Minnesota"}, MS:{name:"Mississippi"}, MO:{name:"Missouri"},
+  MT:{name:"Montana"}, NE:{name:"Nebraska"}, NV:{name:"Nevada",no_pit:true}, NH:{name:"New Hampshire",no_pit:true},
+  NM:{name:"New Mexico"}, ND:{name:"North Dakota"}, OK:{name:"Oklahoma"}, OR:{name:"Oregon"},
+  RI:{name:"Rhode Island"}, SD:{name:"South Dakota",no_pit:true}, TN:{name:"Tennessee",no_pit:true},
+  TX:{name:"Texas",no_pit:true}, UT:{name:"Utah"}, VT:{name:"Vermont"}, WA:{name:"Washington",no_pit:true},
+  WV:{name:"West Virginia"}, WI:{name:"Wisconsin"}, WY:{name:"Wyoming",no_pit:true}
+};
+var NO_INCOME_TAX = ["AK","FL","NV","NH","SD","TN","TX","WA","WY"];
+
+/* ------------------------------------------------------------ arithmetic */
+function r2(x){ return Math.round((x + Number.EPSILON) * 100) / 100; }
+function num(v, d){ var n = parseFloat(v); return isFinite(n) ? n : (d === undefined ? 0 : d); }
+function clamp(x, lo, hi){ return Math.max(lo, Math.min(hi, x)); }
+function monthOf(s){ return (typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s)) ? parseInt(s.slice(5,7),10) : 0; }
+function yearOf(s){ return (typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s)) ? parseInt(s.slice(0,4),10) : 0; }
+function quarter(s){ var m = monthOf(s); return m ? Math.floor((m-1)/3) + 1 : 0; }
+function limitsOf(year){ var y = parseInt(year,10); return LIMITS[y] || (y > 2027 ? LIMITS[2027] : LIMITS[2025]); }
+function carCapsOf(year){ return CAR_CAPS[parseInt(year,10)] || CAR_CAPS[2026]; }
+
+function stateFor(code){
+  var c = String(code || "").toUpperCase();
+  var s = STATES[c];
+  if (!s) return {code:c || "?", name:c || "Unknown", bonus:"federal", pct:1, s179:"federal",
+                  s179_addback:0, no_pit:NO_INCOME_TAX.indexOf(c) >= 0, listed:false};
+  return {code:c, name:s.name, bonus:s.bonus || "federal", pct:(s.pct === undefined ? 1 : s.pct),
+          s179:s.s179 || "federal", s179_addback:s.s179_addback || 0,
+          no_pit:!!s.no_pit || NO_INCOME_TAX.indexOf(c) >= 0, listed:true};
+}
+
+function bonusRate(asset, rules, state, year){
+  var mode = asset.bonus_mode || "auto";
+  var acquired = asset.acquired || asset.in_service || "";
+  var placed = yearOf(asset.in_service) || year;
+  var stateRule = (rules === "state" && state) ? state.bonus : "federal";
+  if (mode === "none") return {rate:0, rule:"Elected out of bonus depreciation"};
+  if (stateRule === "none") return {rate:0, rule:"State allows no bonus depreciation"};
+  var federal, reason;
+  if (acquired && acquired >= BONUS_CUTOFF) { federal = 1; reason = "Acquired after January 19, 2025 — 100% bonus"; }
+  else { federal = (OLD_PHASE_DOWN[placed] === undefined ? 0 : OLD_PHASE_DOWN[placed]);
+         reason = "Acquired on or before January 19, 2025 — old phase-down for " + placed; }
+  if (mode === "forty") { federal = Math.min(federal, 0.4); reason = "Elected 40% instead of 100%"; }
+  if (stateRule === "preOBBBA") {
+    var old = OLD_PHASE_DOWN[placed] === undefined ? 0 : OLD_PHASE_DOWN[placed];
+    return {rate:Math.min(federal, old), rule:"State has not adopted the 100% rate"};
+  }
+  return {rate:federal, rule:reason};
+}
+
+function ratesFor(cls, convention, q, month){
+  var c = String(cls);
+  if (c === "39"){
+    var m = clamp(month || 1, 1, 12);
+    var out = [((12 - m + 0.5) / 12) / 39];
+    for (var i = 1; i < 39; i++) out.push(1/39);
+    var sum = out.reduce(function(a,b){ return a+b; }, 0);
+    out.push(1 - sum);
+    return out;
+  }
+  var key = convention === "mq" ? ("q" + (q || 4)) : "half";
+  var row = (TABLES[key] || TABLES.half)[c];
+  return row ? row.map(function(p){ return p / 100; }) : [];
+}
+
+function detailOf(asset, ctx){
+  var basis = r2(num(asset.cost) * clamp(num(asset.use, 100), 0, 100) / 100);
+  var kind = KINDS[asset.kind] || KINDS.equipment;
+  var cls = String(asset.cls || "5");
+  var real = !!kind.real || cls === "39";
+  var q = quarter(asset.in_service);
+  var isState = ctx.rules === "state";
+  var useOk = num(asset.use, 100) > 50;
+
+  var s179 = Math.max(0, r2(num(ctx.s179_allowed, 0)));
+  var cap = basis;
+  if (!kind.s179 || !useOk) s179 = 0;
+  if (kind.suv) cap = Math.min(basis, ctx.limits.suv);
+  if (kind.car) { cap = 0; s179 = 0; }
+  if (real) s179 = 0;
+  s179 = Math.min(s179, cap);
+
+  var bonus = bonusRate(asset, isState ? "state" : "federal", ctx.state, ctx.year);
+  var bonusAmount = 0;
+  if (!real && useOk && basis - s179 > 0){
+    var base = basis - s179;
+    if (kind.car) base = Math.max(0, Math.min(base, carCapsOf(ctx.year).with_bonus));
+    bonusAmount = r2(base * bonus.rate);
+  }
+  var macrsBase = Math.max(0, r2(basis - s179 - bonusAmount));
+  var conv = real ? "mm" : (ctx.convention === "mq" ? "mq" : "half");
+  var table = ratesFor(cls, conv, q, monthOf(asset.in_service));
+
+  var schedule = [], left = macrsBase;
+  for (var y = 0; y < table.length && left > 0.004; y++){
+    var amount = (y === table.length - 1) ? left : Math.min(left, r2(macrsBase * table[y]));
+    schedule.push(r2(amount)); left = r2(left - amount);
+  }
+  var year1 = r2(s179 + bonusAmount + (schedule[0] || 0));
+  var capHit = false;
+  if (kind.car){
+    var ceiling = carCapsOf(ctx.year)[bonusAmount > 0 ? "with_bonus" : "no_bonus"];
+    if (year1 > ceiling){ capHit = true; year1 = ceiling; schedule.unshift(0); }
+  }
+  return {name:asset.name || "Asset", cost:r2(num(asset.cost)), use:clamp(num(asset.use,100),0,100),
+          cls:cls, kind:asset.kind || "equipment", in_service:asset.in_service, quarter:q,
+          basis:basis, s179_cap:r2(cap), s179:s179, bonus_rate:bonus.rate, bonus_rule:bonus.rule,
+          bonus:bonusAmount, macrs_base:macrsBase, macrs_year1:r2(schedule[0] || 0),
+          year1:year1, cap_hit:capHit, schedule:schedule};
+}
+
+function s179DollarLimit(assets, L, other179){
+  var total = 0;
+  for (var i = 0; i < assets.length; i++){
+    var k = KINDS[assets[i].kind] || KINDS.equipment;
+    if (!k.s179 || num(assets[i].use, 100) <= 50) continue;
+    total += r2(num(assets[i].cost) * clamp(num(assets[i].use,100),0,100) / 100);
+  }
+  total += num(other179);
+  return {total_placed_in_service:r2(total), phase_out_start:L.phase_out,
+          dollar_limit:r2(Math.max(0, L.s179 - Math.max(0, total - L.phase_out))),
+          phased: total > L.phase_out, reduction:r2(Math.max(0, total - L.phase_out))};
+}
+
+function s179Plan(payload, L){
+  var assets = payload.assets || [];
+  var dl = s179DollarLimit(assets, L, payload.other179);
+  var income = Math.max(0, num(payload.business_income));
+  var remaining = dl.dollar_limit, remainingIncome = income, per = [];
+  for (var i = 0; i < assets.length; i++){
+    var a = assets[i], k = KINDS[a.kind] || KINDS.equipment;
+    var basis = r2(num(a.cost) * clamp(num(a.use,100),0,100) / 100);
+    var want;
+    if (a.election === "none") want = 0;
+    else if (a.election === undefined || a.election === null || a.election === "" || a.election === "max") want = basis;
+    else want = Math.max(0, Math.min(basis, num(a.election)));
+    if (!k.s179 || num(a.use,100) <= 50) want = 0;
+    if (k.suv) want = Math.min(want, L.suv);
+    if (k.car) want = Math.min(want, carCapsOf(payload.year).with_bonus);
+    var allowed = Math.max(0, Math.min(want, remaining, remainingIncome));
+    remaining = r2(remaining - allowed); remainingIncome = r2(remainingIncome - allowed);
+    per.push({want:r2(want), allowed:r2(allowed), carried:r2(Math.max(0, want - allowed))});
+  }
+  return {dollar:dl, business_income:income, per_asset:per,
+          total_allowed:r2(per.reduce(function(s,x){ return s+x.allowed; }, 0)),
+          total_carried:r2(per.reduce(function(s,x){ return s+x.carried; }, 0)),
+          income_limited: per.some(function(x){ return x.carried > 0.004; })};
+}
+
+function conventionTest(assets, plan){
+  var total = 0, q4 = 0;
+  for (var i = 0; i < assets.length; i++){
+    var k = KINDS[assets[i].kind] || KINDS.equipment;
+    if (k.real || String(assets[i].cls) === "39") continue;
+    var basis = r2(num(assets[i].cost) * clamp(num(assets[i].use,100),0,100) / 100);
+    var testBasis = Math.max(0, basis - (plan.per_asset[i] ? plan.per_asset[i].allowed : 0));
+    total += testBasis;
+    if (quarter(assets[i].in_service) === 4) q4 += testBasis;
+  }
+  total = r2(total); q4 = r2(q4);
+  var share = total > 0 ? q4 / total : 0;
+  var applies = total > 0 && q4 > 0 && share > 0.4;
+  return {basis:total, q4_basis:q4, share:share, applies:applies, convention:applies ? "mq" : "half"};
+}
+
+/* The year. Key names match section179.py so the test suite can hold the page
+   and the CLI to the same cent. */
+function computeYear(payload){
+  var year = parseInt(num(payload.year, 2026), 10);
+  var assets = (payload.assets || []).map(function(a, i){
+    var o = {}; for (var k in a) o[k] = a[k]; o.name = a.name || ("Asset " + (i+1)); return o;
+  });
+  var L = limitsOf(year);
+  var plan = s179Plan({assets:assets, year:year, other179:payload.other179,
+                       business_income:payload.business_income}, L);
+  var test = conventionTest(assets, plan);
+  var fedRate = clamp(num(payload.federal_rate, 24), 0, 60) / 100;
+  var state = stateFor(payload.state);
+  var stateRate = state.no_pit ? 0 : clamp(num(payload.state_rate, 0), 0, 25) / 100;
+
+  var fedRows = assets.map(function(a, i){
+    return detailOf(a, {year:year, limits:L, convention:test.convention,
+                        s179_allowed:plan.per_asset[i].allowed, rules:"federal"});
+  });
+
+  var stateLimit = (state.s179 && typeof state.s179 === "object") ? state.s179 : null;
+  var stateRemaining = stateLimit ? stateLimit.cap : Infinity;
+  if (stateLimit && stateLimit.phase_out){
+    var base = 0;
+    assets.forEach(function(a){
+      var k = KINDS[a.kind] || KINDS.equipment;
+      if (!k.s179 || num(a.use,100) <= 50) return;
+      base += r2(num(a.cost) * clamp(num(a.use,100),0,100) / 100);
+    });
+    stateRemaining = Math.max(0, stateLimit.cap - Math.max(0, base - stateLimit.phase_out));
+  }
+
+  var rows = assets.map(function(a, i){
+    var fed = fedRows[i], allowed = plan.per_asset[i].allowed, stateYear1, stateSchedule;
+    if (stateLimit){
+      allowed = Math.min(allowed, Math.max(0, stateRemaining));
+      stateRemaining = Math.max(0, r2(stateRemaining - allowed));
+    }
+    if (state.bonus === "addback"){
+      var addback = state.pct * fed.bonus;
+      if (state.s179_addback > 0){
+        var excess = stateLimit ? Math.max(0, fed.s179 - allowed) : fed.s179;
+        addback += state.s179_addback * excess;
+      }
+      stateYear1 = r2(fed.year1 - addback);
+      stateSchedule = fed.schedule;
+    } else {
+      var sRow = detailOf(a, {year:year, limits:L, convention:test.convention,
+                              s179_allowed:allowed, rules:"state", state:state});
+      stateYear1 = sRow.year1; stateSchedule = sRow.schedule;
+    }
+    return {name:fed.name, cost:fed.cost, use:fed.use, cls:fed.cls, kind:fed.kind,
+            in_service:fed.in_service, quarter:fed.quarter, basis:fed.basis, s179_cap:fed.s179_cap,
+            s179:fed.s179, bonus_rate:fed.bonus_rate, bonus:fed.bonus, bonus_rule:fed.bonus_rule,
+            macrs_base:fed.macrs_base, macrs_year1:fed.macrs_year1, year1:fed.year1,
+            cap_hit:fed.cap_hit, carried:plan.per_asset[i].carried,
+            fed_tax:r2(fed.year1 * fedRate), state_deduction:stateYear1,
+            state_addback:r2(fed.year1 - stateYear1), state_tax:r2(stateYear1 * stateRate),
+            schedule:fed.schedule, state_schedule:stateSchedule};
+  });
+
+  function sum(key){ return r2(rows.reduce(function(a,b){ return a + (b[key] || 0); }, 0)); }
+  var totals = {cost:sum("cost"), basis:sum("basis"), s179:sum("s179"), bonus:sum("bonus"),
+                macrs_year1:sum("macrs_year1"), year1:sum("year1"), fed_tax:sum("fed_tax"),
+                state_deduction:sum("state_deduction"), state_addback:sum("state_addback"),
+                state_tax:sum("state_tax"), carried:sum("carried")};
+  totals.tax_saved = r2(totals.fed_tax + totals.state_tax);
+  totals.after_tax_cost = r2(totals.cost - totals.tax_saved);
+  totals.effective_discount = totals.cost > 0 ? totals.tax_saved / totals.cost : 0;
+
+  var length = 0;
+  rows.forEach(function(r){ length = Math.max(length, r.schedule.length); });
+  var years = [];
+  for (var y = 0; y < length; y++){
+    var amount = rows.reduce(function(a, r){ return a + (r.schedule[y] || 0); }, 0);
+    if (y === 0) amount += totals.s179 + totals.bonus;
+    years.push({year:year + y, amount:r2(amount)});
+  }
+
+  var warnings = [];
+  if (!rows.length) warnings.push("No assets yet — add the purchase you are deciding on.");
+  rows.forEach(function(r){
+    if (r.use <= 50 && r.cost > 0)
+      warnings.push(r.name + ": business use is " + r.use + "% — §179 is not allowed at 50% or less.");
+    if (r.cap_hit)
+      warnings.push(r.name + ": the first-year deduction is capped by §280F for a passenger automobile.");
+    if (r.kind === "suv" && r.s179_cap < r.basis)
+      warnings.push(r.name + ": §179 on a 6,001–14,000 lb vehicle stops at $" +
+                    L.suv.toLocaleString("en-US") + "; the rest can go through bonus depreciation.");
+    if (r.bonus === 0 && r.bonus_rate === 0 && r.kind !== "land" && r.use > 50 && r.cls !== "39")
+      warnings.push(r.name + ": no bonus depreciation applies (" + r.bonus_rule + ").");
+  });
+  if (test.share > 0.4)
+    warnings.push("Mid-quarter convention: " + Math.round(test.share * 100) +
+                  "% of the year's test basis went in service in the last three months, so every asset in the year switches table.");
+  else if (test.share > 0.3)
+    warnings.push("Watch the 40% line: " + Math.round(test.share * 100) + "% of this year's basis is already in Q4.");
+  if (plan.dollar.phased)
+    warnings.push("The §179 dollar limit is reduced above $" + plan.dollar.phase_out_start.toLocaleString("en-US") +
+                  ": the limit this year is $" + Math.round(plan.dollar.dollar_limit).toLocaleString("en-US") + ".");
+  if (plan.income_limited)
+    warnings.push("§179 cannot create a loss: $" + Math.round(plan.total_carried).toLocaleString("en-US") +
+                  " of the election carries forward.");
+  if (state.bonus !== "federal" || state.s179 !== "federal")
+    warnings.push(state.name + " does not follow the federal figures — the state column is modelled separately.");
+  if (!state.listed)
+    warnings.push(state.name + " is not one of the states verified in this build; the state column assumes federal conformity.");
+  if (rows.length && rows.every(function(r){ return r.s179 === 0; }) && rows.some(function(r){ return r.bonus === 0; }))
+    warnings.push("No §179 and no bonus — the whole deduction is MACRS over the class life.");
+
+  return {version:"1.0.0", year:year, limits:L, federal_rate:fedRate, state_rate:stateRate,
+          state:state, plan:plan, convention:test, rows:rows, totals:totals, years:years,
+          warnings:warnings};
+}
+
+/* -------------------------------------------------------------------- UI */
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var PRESETS = {
+    "California, three buys": {year:2026, federal_rate:24, state:"CA", state_rate:9.3, business_income:220000, other179:0,
+      assets:[{name:"CNC router", cost:85000, use:100, in_service:"2026-02-14", cls:"7", kind:"equipment", acquired:"2026-02-10", election:"max"},
+              {name:"Pickup (GVWR 9,200 lb)", cost:62000, use:100, in_service:"2026-12-18", cls:"5", kind:"suv", acquired:"2026-12-15", election:"max"},
+              {name:"Laptops and dock", cost:6400, use:100, in_service:"2026-03-02", cls:"5", kind:"equipment", acquired:"2026-02-28", election:"max"}]},
+    "Texas pickup": {year:2026, federal_rate:24, state:"TX", state_rate:0, business_income:220000, other179:0,
+      assets:[{name:"Pickup (GVWR 9,200 lb)", cost:62000, use:100, in_service:"2026-12-18", cls:"5", kind:"suv", acquired:"2026-12-15", election:"max"},
+              {name:"Laptops and dock", cost:6400, use:100, in_service:"2026-03-02", cls:"5", kind:"equipment", acquired:"2026-02-28", election:"max"}]},
+    "New York roof": {year:2026, federal_rate:24, state:"NY", state_rate:6.85, business_income:220000, other179:0,
+      assets:[{name:"Roof and HVAC (QIP)", cost:48000, use:100, in_service:"2026-11-20", cls:"39", kind:"qip", acquired:"2026-11-18", election:"max"},
+              {name:"CNC router", cost:30000, use:100, in_service:"2026-05-10", cls:"7", kind:"equipment", acquired:"2026-05-08", election:"max"}]},
+    "A car (280F cap)": {year:2026, federal_rate:24, state:"CA", state_rate:9.3, business_income:220000, other179:0,
+      assets:[{name:"Sedan", cost:48000, use:100, in_service:"2026-04-01", cls:"5", kind:"car", acquired:"2026-03-28", election:"max"}]}
+  };
+  var assets = [], activePreset = "California, three buys";
+
+  function money(v){ return "$" + Number(v).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+  function money0(v){ return "$" + Math.round(v).toLocaleString("en-US"); }
+
+  var stateSel = $("state");
+  Object.keys(STATES).sort().forEach(function(code){
+    var o = document.createElement("option");
+    o.value = code; o.textContent = code + " — " + STATES[code].name;
+    stateSel.appendChild(o);
+  });
+  var yearSel = $("year");
+  [2025, 2026, 2027].forEach(function(y){
+    var o = document.createElement("option"); o.value = y; o.textContent = y; yearSel.appendChild(o);
+  });
+
+  var presetBox = $("presets");
+  Object.keys(PRESETS).forEach(function(name){
+    var b = document.createElement("button");
+    b.type = "button"; b.textContent = name; b.setAttribute("data-preset", name);
+    b.addEventListener("click", function(){ loadPreset(name); });
+    presetBox.appendChild(b);
+  });
+
+  function loadPreset(name){
+    activePreset = name;
+    var p = PRESETS[name];
+    $("year").value = p.year; $("fedRate").value = p.federal_rate;
+    $("state").value = p.state; $("stateRate").value = p.state_rate;
+    $("income").value = p.business_income; $("other179").value = p.other179;
+    assets = p.assets.map(function(a){ var o = {}; for (var k in a) o[k] = a[k]; return o; });
+    Array.prototype.forEach.call(presetBox.children, function(btn){
+      btn.setAttribute("aria-pressed", btn.getAttribute("data-preset") === name ? "true" : "false");
+    });
+    drawAssets(); render();
+  }
+
+  function drawAssets(){
+    var body = $("assets");
+    body.innerHTML = "";
+    assets.forEach(function(a, index){
+      var tr = document.createElement("tr");
+
+      var tdName = document.createElement("td");
+      var nameInput = document.createElement("input");
+      nameInput.type = "text"; nameInput.value = a.name || "";
+      nameInput.addEventListener("input", function(){ a.name = nameInput.value; render(); });
+      tdName.appendChild(nameInput);
+      tr.appendChild(tdName);
+
+      var tdCost = document.createElement("td");
+      var costInput = document.createElement("input");
+      costInput.type = "number"; costInput.min = "0"; costInput.step = "100"; costInput.value = a.cost;
+      costInput.addEventListener("input", function(){ a.cost = num(costInput.value); render(); });
+      tdCost.appendChild(costInput); tr.appendChild(tdCost);
+
+      var tdUse = document.createElement("td");
+      var useInput = document.createElement("input");
+      useInput.type = "number"; useInput.min = "0"; useInput.max = "100"; useInput.step = "5"; useInput.value = a.use;
+      useInput.addEventListener("input", function(){ a.use = num(useInput.value, 100); render(); });
+      tdUse.appendChild(useInput); tr.appendChild(tdUse);
+
+      var tdDate = document.createElement("td");
+      var dateInput = document.createElement("input");
+      dateInput.type = "date"; dateInput.value = a.in_service;
+      dateInput.addEventListener("change", function(){ a.in_service = dateInput.value; render(); });
+      tdDate.appendChild(dateInput); tr.appendChild(tdDate);
+
+      var tdCls = document.createElement("td");
+      var clsSel = document.createElement("select");
+      Object.keys(CLASSES).forEach(function(c){
+        var o = document.createElement("option"); o.value = c; o.textContent = c + "-yr";
+        if (String(a.cls) === c) o.selected = true;
+        clsSel.appendChild(o);
+      });
+      clsSel.addEventListener("change", function(){ a.cls = clsSel.value; render(); });
+      tdCls.appendChild(clsSel); tr.appendChild(tdCls);
+
+      var tdKind = document.createElement("td");
+      var kindSel = document.createElement("select");
+      Object.keys(KINDS).forEach(function(k){
+        var o = document.createElement("option"); o.value = k; o.textContent = k;
+        if (a.kind === k) o.selected = true;
+        kindSel.appendChild(o);
+      });
+      kindSel.addEventListener("change", function(){ a.kind = kindSel.value; render(); });
+      tdKind.appendChild(kindSel); tr.appendChild(tdKind);
+
+      var tdElect = document.createElement("td");
+      var electSel = document.createElement("select");
+      [["max","max"],["none","none"]].forEach(function(pair){
+        var o = document.createElement("option"); o.value = pair[0]; o.textContent = pair[1];
+        if ((a.election || "max") === pair[0]) o.selected = true;
+        electSel.appendChild(o);
+      });
+      electSel.addEventListener("change", function(){ a.election = electSel.value; render(); });
+      tdElect.appendChild(electSel); tr.appendChild(tdElect);
+
+      var tdDel = document.createElement("td");
+      var del = document.createElement("button");
+      del.type = "button"; del.className = "del"; del.textContent = "×";
+      del.setAttribute("aria-label", "Remove " + (a.name || "asset"));
+      del.addEventListener("click", function(){
+        assets.splice(index, 1); activePreset = ""; drawAssets(); render();
+      });
+      tdDel.appendChild(del); tr.appendChild(tdDel);
+
+      body.appendChild(tr);
+    });
+  }
+
+  function payload(){
+    return {year:num($("year").value, 2026), federal_rate:num($("fedRate").value, 24),
+            state:$("state").value, state_rate:num($("stateRate").value, 0),
+            business_income:num($("income").value), other179:num($("other179").value),
+            assets:assets};
+  }
+
+  function render(){
+    var r = computeYear(payload());
+    var t = r.totals;
+
+    $("kYear1").textContent = money0(t.year1);
+    $("kTax").textContent = money(t.tax_saved);
+    $("kAfter").textContent = money(t.after_tax_cost);
+    $("kConv").textContent = r.convention.convention === "mq" ? "mid-quarter" : "half-year";
+
+    var body = $("rows");
+    body.innerHTML = "";
+    r.rows.forEach(function(row){
+      var tr = document.createElement("tr");
+      [row.name, money(row.basis), money(row.s179), money(row.bonus), money(row.macrs_year1),
+       money(row.year1), money(row.state_deduction)].forEach(function(value, index){
+        var td = document.createElement(index === 0 ? "td" : "td");
+        if (index > 0) td.className = "num";
+        td.textContent = value;
+        tr.appendChild(td);
+      });
+      body.appendChild(tr);
+    });
+
+    $("tBasis").textContent = money(t.basis);
+    $("t179").textContent = money(t.s179);
+    $("tBonus").textContent = money(t.bonus);
+    $("tMacrs").textContent = money(t.macrs_year1);
+    $("tYear1").textContent = money(t.year1);
+    $("tState").textContent = money(t.state_deduction);
+
+    var yearsBody = $("years");
+    yearsBody.innerHTML = "";
+    r.years.forEach(function(y){
+      var tr = document.createElement("tr");
+      var a = document.createElement("td"); a.textContent = y.year;
+      var b = document.createElement("td"); b.className = "num"; b.textContent = money(y.amount);
+      tr.appendChild(a); tr.appendChild(b); yearsBody.appendChild(tr);
+    });
+
+    var box = $("warnings");
+    box.innerHTML = "";
+    if (r.warnings.length){
+      box.hidden = false;
+      r.warnings.forEach(function(w){
+        var p = document.createElement("p"); p.textContent = w; box.appendChild(p);
+      });
+    } else { box.hidden = true; }
+  }
+
+  $("add").addEventListener("click", function(){
+    assets.push({name:"New purchase", cost:10000, use:100, in_service:"2026-12-31", cls:"5",
+                 kind:"equipment", acquired:"2026-12-31", election:"max"});
+    activePreset = ""; drawAssets(); render();
+  });
+  ["year","fedRate","state","stateRate","income","other179"].forEach(function(id){
+    $(id).addEventListener("input", render);
+    $(id).addEventListener("change", render);
+  });
+
+  loadPreset(activePreset);
+})();
+</script>
+</body>
+</html>
